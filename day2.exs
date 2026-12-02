@@ -1,3 +1,19 @@
+# THOUGHTS and LESSONS LEARNED
+#
+# on Elixir:
+# bit hard to jump into a purely functional approach right after Zig's
+# bare-metal more imperative way of doing things.
+# There are situations where mutable data-structures may actually feel
+# like a more optimal solution.
+# I found it pretty hard to reason about performance in a way that
+# feels "grounded." Intuitively I feel that I'm probably not being
+# super efficient by eg doing multiple passes on the same lists, but
+# if I try to mutate the list and avoid passes, the language fights
+# against me.
+# I'm probably not using the power of the language to its full extent.
+# I do like how it enables to build the solution 'from the ground up',
+# starting with simple operation, combining them into a larger system, and
+# sculpting it into a nice jewel.
 
 
 ordered_colors = String.graphemes("roygbv")
@@ -9,13 +25,11 @@ map = Map.new(Enum.with_index(ordered_colors,
 
 starting_point = "r"
 
-{:ok, input} = File.read("day2_input.txt")
-waypoints = String.graphemes(String.trim(input))
-
-# IO.puts("waypoints: #{inspect(waypoints)}")
-
 defmodule Distance do
-  def single(current, previous) do
+
+  # kernel of the algorithm: computes the distance between two points
+  # given the specs
+  def between_two(current, previous) do
     if current > previous  do
       current - previous
     else
@@ -23,49 +37,39 @@ defmodule Distance do
     end
   end
 
-  def single(current, previous, map) do
+  def between_two(current, previous, map) do
     current = Map.get(map, current)
     previous = Map.get(map, previous)
-    if current > previous  do
-      current - previous
-    else
-      6 - previous + current
-    end
+    between_two(current, previous)
   end
-end
 
-# test
-first_distance = Distance.single(Map.get(map, Enum.at(waypoints, 0)),
-                                     Map.get(map, starting_point))
-IO.puts("first_distance: #{first_distance}")
-
-defmodule Cumulative do
+  # recursive function to compute the 'total' distance across a list
+  # of points
   def total_sum([head | tail], map, previous, distance_so_far) do
     total_sum(tail,
               map,
               head,
-             Distance.single(
-               Map.get(map, head),
-               Map.get(map, previous)
+             Distance.between_two(
+               head,
+               previous,
+               map
              ) + distance_so_far
     )
   end
 
+  # base case of the recursive function
   def total_sum([], _map, _previous, distance_so_far) do
     distance_so_far
-  end
-
-  
-  def distances_over_list(list, map, starting_point) do
-    Enum.map(list, fn x -> Distance.single(
-                             Map.get(map, x),
-                             starting_point) end)
   end
 
 
 end
 
-total = Cumulative.total_sum(waypoints, map, starting_point, 0)
+## compute total distance for the string in the input file
+{:ok, input} = File.read("day2_input.txt")
+waypoints = String.graphemes(String.trim(input))
+
+total = Distance.total_sum(waypoints, map, starting_point, 0)
 IO.puts("total: #{inspect(total)}")
 
 # NOTE this is a pretty imperative setup
@@ -81,45 +85,19 @@ IO.puts("total: #{inspect(total)}")
 
 
 ## second star: rearrange path
-# distances =
-#   Cumulative.distances_over_list(test_input_g,
-#                                  map,
-#                                  Map.get(map, starting_point))
-# IO.puts("test_input: #{test_input}")
-# IO.puts("distances: #{inspect(distances)}")
-
-# max = Enum.max_by(test_input_g, fn x -> Distance.single(
-#                              x,
-#                              starting_point,
-#                              map) end )
-# IO.puts("max_from_map: #{inspect(max)}")
-
-
-
-# sorted = Enum.sort_by(test_input_g, fn x -> Distance.single(
-#                              Map.get(map, x),
-#                              Map.get(map, starting_point)) end )
-# IO.puts("sorted: #{inspect(sorted)}")
-
-# to sort all:
-# a function that takes in:
-# a letter (previous)
-# a list
-# operation:
-# get the max_by
-# remove it from the array
-# concat (previous + max_by + this_function(max_by, remaining_array))
-# if array is of len 1, return this item
-IO.puts("\n\n\n")
 defmodule SecondStar do
+  # base case for the recursive function
   def rearrange([], previous, _map) do
     [previous]
   end
 
+  # recursive function to 'sort' a string: find the char that is the
+  # most distant to the previous char and move it to the beginning
+  # (right after previous char), then repeat the step with this found char
   def rearrange(list, previous, map) do
     # IO.puts("\nlist: #{inspect(list)}")
     # IO.puts("previous: #{inspect(previous)}")
-    max = Enum.max_by(list, fn x -> Distance.single(
+    max = Enum.max_by(list, fn x -> Distance.between_two(
                              x,
                              previous,
                              map) end )
@@ -132,109 +110,95 @@ defmodule SecondStar do
     list = List.delete(list, max)
     # IO.puts("list after removal?: #{inspect(list)}")
 
+    # concatenate the previous char, the found max char, and the list
+    # (after rearranging it starting from the next char, by recursively
+    # calling this function)
     [previous] ++ rearrange(list, max, map)
-    
+
   end
 end
 
-# IO.puts("test_input_g: #{inspect(test_input_g)}")
-
 second_result = Enum.drop(
+                  # SecondStar.rearrange includes the starting_point at the
+                  # beginning of the resulting list, so we drop it
                   SecondStar.rearrange(
                     waypoints, starting_point, map
                   ),
                   1)
+IO.puts("\n\n\n")
 IO.puts("second_result: #{second_result}")
-total = Cumulative.total_sum(second_result, map, starting_point, 0)
+total = Distance.total_sum(second_result, map, starting_point, 0)
 IO.puts("second total: #{inspect(total)}")
 
-
+################################################################################
 ## test suite
-input = "obbvb" # expected: 16,
-expected = 16
-total = Cumulative.total_sum(String.graphemes(input), map, starting_point, 0)
-if total == expected do # testing faulty input
-  IO.puts("success with: #{input}")
-else
-  raise "error testing with: #{input}, expected: #{expected}, got: #{total}"
+
+defmodule Check do
+  def test_first(unit_test, map, starting_point) do
+    # IO.puts("unit_test: #{inspect(unit_test)}")
+    input = Map.get(unit_test, :input)
+    # IO.puts("input: #{inspect(input)}")
+    expected_total = Map.get(unit_test, :expected_total)
+    total = Distance.total_sum(String.graphemes(input), map,
+                               starting_point, 0)
+    if total == expected_total do
+      IO.puts("first success with: #{input}")
+    else
+      raise "first error testing with: #{input}, expected_total: #{expected_total}, got: #{total}"
+    end
+  end
+
+  def test_second(unit_test, map, starting_point) do
+    # IO.puts("unit_test: #{inspect(unit_test)}")
+    input = Map.get(unit_test, :input)
+    # IO.puts("input: #{inspect(input)}")
+    expected_rearranged = Map.get(unit_test, :expected_rearranged)
+    rearranged = Enum.drop(
+                  SecondStar.rearrange(
+                    String.graphemes(input), starting_point, map
+                  ),
+                  1)
+    if expected_rearranged do
+      if rearranged != String.graphemes(expected_rearranged) do
+        raise "second error testing with: #{input}, expected_rearranged:
+        #{expected_rearranged}, got: #{rearranged}"
+      end
+    end
+    IO.puts("second success with: #{input}, rearranged into: #{Enum.join(rearranged)}")
+    # IO.puts("rearranged: #{rearranged}")
+    unit_test = Map.put(unit_test, :input,
+                        Enum.join(rearranged, "")
+                )
+    # IO.puts("unit_test before calling: #{inspect(unit_test)}")
+    test_first(unit_test, map, starting_point)
+  end
 end
 
-input = "roygbv"
-expected = 11
-total = Cumulative.total_sum(String.graphemes(input), map, starting_point, 0)
-if total == expected do # testing faulty input
-  IO.puts("success with: #{input}")
-else
-  raise "error testing with: #{input}, expected: #{expected}, got: #{total}"
-end
+first_unit_tests = [
+  %{input:  "obbvb", expected_total: 16},
+  %{input: "roygbv", expected_total: 11},
+  %{input: "vbgyor", expected_total: 30},
+  %{input: "vvvvvv", expected_total: 35}
+]
 
-input = "vbgyor"
-expected = 30
-total = Cumulative.total_sum(String.graphemes(input), map, starting_point, 0)
-if total == expected do # testing faulty input
-  IO.puts("success with: #{input}")
-else
-  raise "error testing with: #{input}, expected: #{expected}, got: #{total}"
-end
+IO.puts("\n\ntesting the FIRST batch of unit tests: do we compute the \
+total correctly?")
+Enum.each(
+  first_unit_tests,
+  fn(ut) -> Check.test_first(ut, map, starting_point) end
+)
 
-input = "vvvvvv"
-expected = 35
-total = Cumulative.total_sum(String.graphemes(input), map, starting_point, 0)
-if total == expected do # testing faulty input
-  IO.puts("success with: #{input}")
-else
-  raise "error testing with: #{input}, expected: #{expected}, got: #{total}"
-end
 
 # second star:
+second_unit_tests = [
+  %{input:  "vrvbvg", expected_total: 33, expected_rearranged: "rvvvbg"},
+  %{input: "groovyyoyo", expected_total: 55},
+  %{input: "roygbvroygbvroygbv", expected_total: 103},
+]
 
-input = "vrvbvg"
-expected_total = 33
-expected_rearranged = String.graphemes("rvvvbg")
-rearranged = Enum.drop(
-                  SecondStar.rearrange(
-                    String.graphemes(input), starting_point, map
-                  ),
-                  1)
-if rearranged == expected_rearranged do # testing faulty input
-  IO.puts("success with: #{input}")
-else
-  raise "error testing with: #{input}, expected: #{expected_rearranged}, got: #{rearranged}"
-end
-total = Cumulative.total_sum(rearranged, map, starting_point, 0)
-if total == expected_total do # testing faulty input
-  IO.puts("success with: #{input}")
-else
-  raise "error testing with: #{input}, expected: #{expected_total}, got: #{total}"
-end
-
-input = "groovyyoyo"
-expected_total = 55
-rearranged = Enum.drop(
-                  SecondStar.rearrange(
-                    String.graphemes(input), starting_point, map
-                  ),
-                  1)
-total = Cumulative.total_sum(rearranged, map, starting_point, 0)
-if total == expected_total do # testing faulty input
-  IO.puts("success with: #{input}")
-else
-  raise "error testing with: #{input}, expected: #{expected_total}, got: #{total}"
-end
-
-input = "roygbvroygbvroygbv"
-expected_total = 103
-rearranged = Enum.drop(
-                  SecondStar.rearrange(
-                    String.graphemes(input), starting_point, map
-                  ),
-                  1)
-total = Cumulative.total_sum(rearranged, map, starting_point, 0)
-if total == expected_total do # testing faulty input
-  IO.puts("success with: #{input}")
-else
-  raise "error testing with: #{input}, expected: #{expected_total}, got: #{total}"
-end
-# test_input_g = String.graphemes(test_input)
-
-
+IO.puts("\n\ntesting the SECOND batch of unit tests: do we rearrange \
+and compute the corresponding total correctly?")
+Enum.each(
+  second_unit_tests,
+  fn(ut) -> Check.test_second(ut, map, starting_point) end
+)
