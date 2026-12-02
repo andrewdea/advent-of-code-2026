@@ -1,23 +1,43 @@
 const std = @import("std");
+const Io = std.Io;
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     var gpa = std.heap.DebugAllocator(.{}){};
     const allocator = gpa.allocator();
 
     // TODO read the id_list from a file
-    const id_list = [_]i32{ 2, 2, 3, 3, 3, 1, 4, 4, 4, 4 };
+    // const id_list = [_]i32{ 2, 2, 3, 3, 3, 1, 4, 4, 4, 4 };
+
+    // reading from file
+    const filename = "day1_input.txt";
+    const io = init.io;
+    const file = try Io.Dir.cwd().openFile(io, filename, .{});
+    defer file.close(io);
+    // TODO it should actually be possible to get the size of the file
+    // and use to determine the size of the buffer and the array
+    var read_buf: [4096]u8 = undefined;
+    var file_reader = file.reader(io, &read_buf);
+    const reader = &file_reader.interface;
+    var line_no: usize = 1;
+    var id_list: std.ArrayList(i32) = .empty;
+    while (try reader.takeDelimiter('\n')) |line| {
+        // std.debug.print("{d}: '{s}'. Type of line: {}\n", .{ line_no, line, @TypeOf(line) });
+        line_no += 1;
+        const integer = try std.fmt.parseInt(i32, line, 10);
+        try id_list.append(allocator, integer);
+    }
 
     // const id_list = [_]i32{ 57, 57, 55, 57, 76, 78, 57, 45, 43, 78, 43, 76, 43, 78, 57, 45, 57, 76, 43, 43, 76 };
 
     var counts = std.AutoHashMap(i32, i32).init(allocator);
     defer counts.deinit();
 
-    for (id_list) |id| {
+    for (id_list.items) |id| {
         const count = try counts.getOrPut(id);
         if (!count.found_existing) count.value_ptr.* = 0;
         count.value_ptr.* += 1;
 
-        std.debug.print("count.value_ptr.*: {d}\n", .{count.value_ptr.*});
+        // std.debug.print("count.value_ptr.*: {d}\n", .{count.value_ptr.*});
     }
     const Pair = struct { count: i32 = 0, id: i32 = 0 };
     // TODO is there a better way to initialize an array of default structs?
@@ -49,7 +69,7 @@ pub fn main() !void {
             top[iter - 1] = temp;
             iter += 1;
         }
-        std.debug.print("id: {d}, count: {d}\n", .{ entry.key_ptr.*, entry.value_ptr.* });
+        // std.debug.print("id: {d}, count: {d}\n", .{ entry.key_ptr.*, entry.value_ptr.* });
     }
 
     std.debug.print("\n\ntop 3:\n", .{});
