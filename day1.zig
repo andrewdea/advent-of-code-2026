@@ -1,3 +1,36 @@
+// THOUGHTS AND LESSONS LEARNED:
+//
+// On Zig:
+// Documentation for the new Io interface seemed a bit confusing and
+// hard to come by up-to-date information. Bit frustrating that
+// something as simple as 'reading a file line by line' turned out so
+// hard to implement.
+// I appreciate the amount of low-level control that the language
+// allows.
+// It is sometimes hard to figure out the most idiomatic + optimal way
+// to do simple things, like initializing an array of default structs
+// (given that I've defined the default values for each field, I
+// should be able to simply initialize an array by specifying its
+// size?)
+//
+// On the problem/algorithm:
+// BIG O: O(n), where n is the size of the input id_list
+// steps:
+// iterate through input id_list
+//      map each id to its count
+//              (if new to map, set count to 1;
+//              if already in map, increment count)
+// initialize an array of 3 id-count pairs (with _minimal_ value)
+// iterate through map
+//      if id has _higher_ count than the bottom 3rd pair in the
+//      array,
+//              put this new pair at the bottom of the array
+//              while this bottom pair has higher count than the one
+//              right above it,
+//                      swap the bottom and the one above it
+//                      move up the array
+// result = multiply each id in the array of pairs
+
 const std = @import("std");
 const Io = std.Io;
 
