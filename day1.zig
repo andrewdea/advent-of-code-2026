@@ -5,9 +5,9 @@ pub fn main() !void {
     const allocator = gpa.allocator();
 
     // TODO read the id_list from a file
-    // const id_list = [_]i32{ 2, 2, 3, 3, 3, 1, 4, 4, 4, 4 };
+    const id_list = [_]i32{ 2, 2, 3, 3, 3, 1, 4, 4, 4, 4 };
 
-    const id_list = [_]i32{ 57, 57, 55, 57, 76, 78, 57, 45, 43, 78, 43, 76, 43, 78, 57, 45, 57, 76, 43, 43, 76 };
+    // const id_list = [_]i32{ 57, 57, 55, 57, 76, 78, 57, 45, 43, 78, 43, 76, 43, 78, 57, 45, 57, 76, 43, 43, 76 };
 
     var counts = std.AutoHashMap(i32, i32).init(allocator);
     defer counts.deinit();
@@ -28,21 +28,34 @@ pub fn main() !void {
     };
 
     var iterator = counts.iterator();
+    // const first = iterator.next().?;
+    // top[0] = .{ .count = first.value_ptr.*, .id = first.key_ptr.* };
+    // std.debug.print("top[0].id: {d}, top[0].count: {d}\n", .{ top[0].id, top[0].count });
     while (iterator.next()) |entry| {
+        const this: Pair = .{ .count = entry.value_ptr.*, .id = entry.key_ptr.* };
+
+        var iter: usize = 0;
+        while (iter < top.len and this.count > top[iter].count) {
+            const temp = top[iter];
+            top[iter] = this;
+            if (iter > 0) {
+                top[iter - 1] = temp;
+            }
+            iter += 1;
+        }
         std.debug.print("id: {d}, count: {d}\n", .{ entry.key_ptr.*, entry.value_ptr.* });
 
-        const this: Pair = .{ .count = entry.value_ptr.*, .id = entry.key_ptr.* };
-        if (this.count > top[2].count) {
-            top[2] = this;
-            if (this.count > top[1].count) {
-                top[2] = top[1];
-                top[1] = this;
-            }
-            if (this.count > top[0].count) {
-                top[1] = top[0];
-                top[0] = this;
-            }
-        }
+        // if (this.count > top[2].count) {
+        //     top[2] = this;
+        //     if (this.count > top[1].count) {
+        //         top[2] = top[1];
+        //         top[1] = this;
+        //     }
+        //     if (this.count > top[0].count) {
+        //         top[1] = top[0];
+        //         top[0] = this;
+        //     }
+        // }
     }
 
     std.debug.print("\n\ntop 3:\n", .{});
