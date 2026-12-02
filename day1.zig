@@ -27,18 +27,22 @@ pub fn main() !void {
         .{ .count = 0, .id = 0 },
     };
 
+    // iterate through the hash map
     var iterator = counts.iterator();
-    // const first = iterator.next().?;
-    // top[0] = .{ .count = first.value_ptr.*, .id = first.key_ptr.* };
-    // std.debug.print("top[0].id: {d}, top[0].count: {d}\n", .{ top[0].id, top[0].count });
     while (iterator.next()) |entry| {
-        const this: Pair = .{ .count = entry.value_ptr.*, .id = entry.key_ptr.* };
 
+        // for every entry:
+        // if its count is larger than the counts we have in our top
+        // array, insert this entry at the proper spot in the array
+        const this: Pair = .{ .count = entry.value_ptr.*, .id = entry.key_ptr.* };
+        // special case: the bottom of the array can be fully removed
         var iter: usize = 0;
         if (this.count > top[iter].count) {
             top[iter] = this;
         }
         iter += 1;
+        // for the rest of the array, we swap the existing pair and
+        // the new pair
         while (iter < top.len and this.count > top[iter].count) {
             const temp = top[iter];
             top[iter] = this;
@@ -46,18 +50,6 @@ pub fn main() !void {
             iter += 1;
         }
         std.debug.print("id: {d}, count: {d}\n", .{ entry.key_ptr.*, entry.value_ptr.* });
-
-        // if (this.count > top[2].count) {
-        //     top[2] = this;
-        //     if (this.count > top[1].count) {
-        //         top[2] = top[1];
-        //         top[1] = this;
-        //     }
-        //     if (this.count > top[0].count) {
-        //         top[1] = top[0];
-        //         top[0] = this;
-        //     }
-        // }
     }
 
     std.debug.print("\n\ntop 3:\n", .{});
