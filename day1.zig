@@ -42,9 +42,9 @@ pub fn main(init: std.process.Init) !void {
     const Pair = struct { count: i32 = 0, id: i32 = 0 };
     // TODO is there a better way to initialize an array of default structs?
     var top = [_]Pair{
-        .{ .count = 0, .id = 0 },
-        .{ .count = 0, .id = 0 },
-        .{ .count = 0, .id = 0 },
+        .{ .count = std.math.maxInt(i32), .id = 0 },
+        .{ .count = std.math.maxInt(i32), .id = 0 },
+        .{ .count = std.math.maxInt(i32), .id = 0 },
     };
 
     // iterate through the hash map
@@ -57,13 +57,13 @@ pub fn main(init: std.process.Init) !void {
         const this: Pair = .{ .count = entry.value_ptr.*, .id = entry.key_ptr.* };
         // special case: the bottom of the array can be fully removed
         var iter: usize = 0;
-        if (this.count > top[iter].count) {
+        if (this.count < top[iter].count) {
             top[iter] = this;
         }
         iter += 1;
         // for the rest of the array, we swap the existing pair and
         // the new pair
-        while (iter < top.len and this.count > top[iter].count) {
+        while (iter < top.len and this.count < top[iter].count) {
             const temp = top[iter];
             top[iter] = this;
             top[iter - 1] = temp;
