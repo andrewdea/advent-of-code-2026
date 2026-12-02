@@ -1,7 +1,12 @@
-# colors = String.graphemes("roygbv")
 
-# TODO look into automatically generating this map by iterating over 'colors'
-map = %{"r"=> 1, "o" => 2, "y" => 3, "g" => 4, "b" => 5, "v" => 6}
+
+ordered_colors = String.graphemes("roygbv")
+
+map = Map.new(Enum.with_index(ordered_colors,
+                                  fn element, index ->
+                                    {element, index+1}
+                                  end))
+
 starting_point = "r"
 
 # input = "obbvb" # expected: 16
