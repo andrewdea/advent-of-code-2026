@@ -149,8 +149,92 @@ total = Cumulative.total_sum(second_result, map, starting_point, 0)
 IO.puts("second total: #{inspect(total)}")
 
 
+## test suite
+input = "obbvb" # expected: 16,
+expected = 16
+total = Cumulative.total_sum(String.graphemes(input), map, starting_point, 0)
+if total == expected do # testing faulty input
+  IO.puts("success with: #{input}")
+else
+  raise "error testing with: #{input}, expected: #{expected}, got: #{total}"
+end
+
+input = "roygbv"
+expected = 11
+total = Cumulative.total_sum(String.graphemes(input), map, starting_point, 0)
+if total == expected do # testing faulty input
+  IO.puts("success with: #{input}")
+else
+  raise "error testing with: #{input}, expected: #{expected}, got: #{total}"
+end
+
+input = "vbgyor"
+expected = 30
+total = Cumulative.total_sum(String.graphemes(input), map, starting_point, 0)
+if total == expected do # testing faulty input
+  IO.puts("success with: #{input}")
+else
+  raise "error testing with: #{input}, expected: #{expected}, got: #{total}"
+end
+
+input = "vvvvvv"
+expected = 35
+total = Cumulative.total_sum(String.graphemes(input), map, starting_point, 0)
+if total == expected do # testing faulty input
+  IO.puts("success with: #{input}")
+else
+  raise "error testing with: #{input}, expected: #{expected}, got: #{total}"
+end
+
 # second star:
-# test_input = "vrvbvg" # expected: rvvvbg, distance: 33,
-# test_input = "groovyyoyo" # expected distance: 55,
-# test_input = "roygbvroygbvroygbv" # expected distance: 103
+
+input = "vrvbvg"
+expected_total = 33
+expected_rearranged = String.graphemes("rvvvbg")
+rearranged = Enum.drop(
+                  SecondStar.rearrange(
+                    String.graphemes(input), starting_point, map
+                  ),
+                  1)
+if rearranged == expected_rearranged do # testing faulty input
+  IO.puts("success with: #{input}")
+else
+  raise "error testing with: #{input}, expected: #{expected_rearranged}, got: #{rearranged}"
+end
+total = Cumulative.total_sum(rearranged, map, starting_point, 0)
+if total == expected_total do # testing faulty input
+  IO.puts("success with: #{input}")
+else
+  raise "error testing with: #{input}, expected: #{expected_total}, got: #{total}"
+end
+
+input = "groovyyoyo"
+expected_total = 55
+rearranged = Enum.drop(
+                  SecondStar.rearrange(
+                    String.graphemes(input), starting_point, map
+                  ),
+                  1)
+total = Cumulative.total_sum(rearranged, map, starting_point, 0)
+if total == expected_total do # testing faulty input
+  IO.puts("success with: #{input}")
+else
+  raise "error testing with: #{input}, expected: #{expected_total}, got: #{total}"
+end
+
+input = "roygbvroygbvroygbv"
+expected_total = 103
+rearranged = Enum.drop(
+                  SecondStar.rearrange(
+                    String.graphemes(input), starting_point, map
+                  ),
+                  1)
+total = Cumulative.total_sum(rearranged, map, starting_point, 0)
+if total == expected_total do # testing faulty input
+  IO.puts("success with: #{input}")
+else
+  raise "error testing with: #{input}, expected: #{expected_total}, got: #{total}"
+end
 # test_input_g = String.graphemes(test_input)
+
+
