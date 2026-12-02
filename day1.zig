@@ -35,12 +35,14 @@ pub fn main() !void {
         const this: Pair = .{ .count = entry.value_ptr.*, .id = entry.key_ptr.* };
 
         var iter: usize = 0;
+        if (this.count > top[iter].count) {
+            top[iter] = this;
+        }
+        iter += 1;
         while (iter < top.len and this.count > top[iter].count) {
             const temp = top[iter];
             top[iter] = this;
-            if (iter > 0) {
-                top[iter - 1] = temp;
-            }
+            top[iter - 1] = temp;
             iter += 1;
         }
         std.debug.print("id: {d}, count: {d}\n", .{ entry.key_ptr.*, entry.value_ptr.* });
