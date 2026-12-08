@@ -37,8 +37,8 @@
     (+ min (/ (- max min) 2))))
 
 (defun case-between (first-object second-object)
-  (message "first-object: %s" first-object)
-  (message "From: `case-between'; second-object: %s" second-object)
+  ;; (message "first-object: %s" first-object)
+  ;; (message "From: `case-between'; second-object: %s" second-object)
   (let ((first-xy (find-xy first-object))
         (second-xy (find-xy second-object)))
     (list
@@ -46,7 +46,7 @@
      (compute-middle-point (get-y first-xy) (get-y second-xy)))))
 
 (defun case-from (x y object)
-  (message "From: `case-from'; object: %s" object)
+  ;; (message "From: `case-from'; object: %s" object)
   (let ((object-xy (find-xy object)))
     (list
      (+ (string-to-number x) (get-x object-xy))
@@ -55,7 +55,7 @@
 (defun find-xy (object)
   (goto-char 0)
   (re-search-forward (format "^%s is .*" object))
-  (message "From: `find-xy'; object: %s" object)
+  ;; (message "From: `find-xy'; object: %s" object)
   (let* ((this-line (thing-at-point 'line))
          (xy (cond ((string-match rgx-at this-line)
                     (list (string-to-number
@@ -69,8 +69,8 @@
                     (case-from (match-string 2 this-line)
                                (match-string 3 this-line)
                                (match-string 4 this-line)))
-                   (t (message "no match for %s" object) nil))))
-    (message "\n%s found at: %s" object xy)
+                   (t (error "no match for %s" object) nil))))
+    ;; (message "\n%s found at: %s" object xy)
     xy))
 
 (defun aoc-day-7 (object input-file
